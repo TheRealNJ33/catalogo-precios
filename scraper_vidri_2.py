@@ -1536,12 +1536,16 @@ def _pagina_previa_guardada(url_categoria, numero_pagina):
                 or url_categoria not in manifest.get("urls", [])):
             return False
         category = db.execute("SELECT next_page FROM categories WHERE url=?", (url_categoria,)).fetchone()
-        previous = db.execute("SELECT payload FROM pages WHERE url=? AND page=?",
+        previous = db.execute("SELECT payload, rejected FROM pages WHERE url=? AND page=?",
                               (url_categoria, numero_pagina - 1)).fetchone()
         if not category or category[0] != numero_pagina or not previous:
             return False
         rows = json.loads(previous[0])
-        return (isinstance(rows, list) and len(rows) >= PRODUCTOS_POR_PAGINA
+        rejected = json.loads(previous[1]) if previous[1] else []
+        # Una página completa son 15 tarjetas: cuentan también las que quedaron «por revisar»
+        # (p. ej. kits sin SKU); si no, una página con 14 válidas y 1 por revisar nunca cerraba la categoría.
+        return (isinstance(rows, list) and isinstance(rejected, list)
+                and len(rows) + len(rejected) >= PRODUCTOS_POR_PAGINA
                 and all(isinstance(row, dict) and row.get("sku") and row.get("nombre")
                         and row.get("proveedor") == PROVEEDOR for row in rows))
     except (sqlite3.Error, ValueError, TypeError):
