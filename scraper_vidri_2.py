@@ -1329,15 +1329,38 @@ run_config = CrawlerRunConfig(
     page_timeout=25000,
 )
 
-browser_config = BrowserConfig(headless=True, verbose=False)
+# Vidri está detrás de Cloudflare. El Chromium «headless» se anuncia como HeadlessChrome y marca
+# navigator.webdriver; con esto se presenta como un Chrome normal de Linux.
+USER_AGENT_VIDRI = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
+                    "Chrome/124.0.0.0 Safari/537.36")
+browser_config = BrowserConfig(
+    headless=True,
+    verbose=False,
+    user_agent=USER_AGENT_VIDRI,
+    extra_args=["--disable-blink-features=AutomationControlled"],
+)
+
+# Segundo intento: no espera a que la red quede inactiva (si Cloudflare retiene la página,
+# «networkidle» agota el tiempo aunque el HTML ya haya llegado), solo al DOM, y simula un usuario.
+run_config_alternativo = CrawlerRunConfig(
+    cache_mode=CacheMode.BYPASS,
+    extraction_strategy=extraction_strategy,
+    wait_until="domcontentloaded",
+    delay_before_return_html=10.0,
+    page_timeout=45000,
+    simulate_user=True,
+    override_navigator=True,
+)
 
 # Solo el último intento espera más; no penaliza cada página del catálogo.
 run_config_reintento = CrawlerRunConfig(
     cache_mode=CacheMode.BYPASS,
     extraction_strategy=extraction_strategy,
-    wait_until="networkidle",
-    delay_before_return_html=12.0,
-    page_timeout=45000,
+    wait_until="domcontentloaded",
+    delay_before_return_html=18.0,
+    page_timeout=60000,
+    simulate_user=True,
+    override_navigator=True,
 )
 
 categorias_sin_productos = []
@@ -1609,7 +1632,12 @@ async def intentar_pagina(crawler, url, url_categoria, numero_pagina):
     for intento in range(1, MAX_INTENTOS_POR_PAGINA + 1):
         result = None
         try:
-            config = run_config_reintento if intento == MAX_INTENTOS_POR_PAGINA else run_config
+            if intento == MAX_INTENTOS_POR_PAGINA:
+                config = run_config_reintento
+            elif intento == 2:
+                config = run_config_alternativo
+            else:
+                config = run_config
             result = await crawler.arun(url=url, config=config)
         except Exception as e:
             vacios_estructurados = 0
