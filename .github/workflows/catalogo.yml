@@ -133,7 +133,9 @@ jobs:
           REANUDAR: ${{ steps.estado.outputs.reanudar }}
           INICIO: ${{ github.event.inputs.inicio }}
           FIN: ${{ github.event.inputs.fin }}
-          PROVEEDOR: ${{ github.event.inputs.proveedor }}
+          # Vidri está detrás de Cloudflare, que bloquea a los servidores de GitHub (desde la campaña W49):
+          # las corridas programadas solo raspan Freund. Para Vidri, o ambos, use la corrida manual (proveedor).
+          PROVEEDOR: ${{ github.event_name == 'schedule' && 'freund' || github.event.inputs.proveedor }}
           MAXPAGINAS: ${{ github.event.inputs.max_paginas }}
           REABRIR: ${{ github.event.inputs.reabrir }}
         run: |
