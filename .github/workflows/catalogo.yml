@@ -177,6 +177,23 @@ jobs:
             exit $CODIGO
           fi
 
+      - name: Consultar estado de la base (solo lectura)
+        # Permite que el informe semanal reconozca a Vidri aunque se raspe en un computador local.
+        # Si falla no afecta a la corrida: el informe lo mostrará como dato faltante.
+        if: always()
+        continue-on-error: true
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_SSLMODE: verify-full
+          SUPABASE_SSLROOTCERT: ${{ github.workspace }}/certs/prod-ca.crt
+          CAMPANA: ${{ steps.campana.outputs.id }}
+        run: |
+          if [[ "$CAMPANA" =~ ^catalogo-[0-9]{4}-W[0-9]{2}$ ]] && [ -f certs/prod-ca.crt ]; then
+            python estado_base.py --run-id "$CAMPANA" --salida "datos/$CAMPANA/estado_base.json"
+          else
+            echo "Sin campana semanal o sin certificado: se omite la consulta."
+          fi
+
       - name: Guardar estado para la proxima corrida
         if: always()
         uses: actions/cache/save@v4
@@ -193,6 +210,7 @@ jobs:
             datos/${{ steps.campana.outputs.id }}/**/*.log
             datos/${{ steps.campana.outputs.id }}/**/resumen.json
             datos/${{ steps.campana.outputs.id }}/pipeline.json
+            datos/${{ steps.campana.outputs.id }}/estado_base.json
             datos/${{ steps.campana.outputs.id }}/**/registros_por_revisar.csv
           retention-days: 30
           if-no-files-found: ignore

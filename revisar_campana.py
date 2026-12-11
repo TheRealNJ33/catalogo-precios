@@ -110,12 +110,54 @@ def nombre_corto(url):
     return re.sub(r'^https?://[^/]+/(categoria|catalogo)/', '', url)[:70]
 
 
-def revisar_proveedor(proveedor, actual, anterior, alertas, avisos, verificar):
+UMBRAL_ACTUALIZADO_EN_BASE = 0.90  # fracción de productos con fecha de esta semana para dar por importado un proveedor
+
+
+def vidri_en_base(base):
+    """Datos de Vidri en la base si esta semana ya se actualizaron (corrida local), o None.
+
+    `base` es el estado_base.json que sube el flujo de GitHub (consulta de solo lectura a Supabase).
+    """
+    datos = ((base or {}).get('proveedores') or {}).get('Vidri')
+    if datos and datos.get('total') and datos['desde_inicio'] / datos['total'] >= UMBRAL_ACTUALIZADO_EN_BASE:
+        return datos
+    return None
+
+
+def revisar_vidri_local(base, base_previa, alertas, avisos):
+    """Vidri se raspa en un computador local: GitHub no ve sus logs, pero sí queda en la base de datos."""
+    datos = vidri_en_base(base)
+    actual = ((base or {}).get('proveedores') or {}).get('Vidri')
+    if not datos:
+        if actual:
+            alertas.append(f"Vidri: no hay resumen en GitHub y la base solo tiene {actual['desde_inicio']} de "
+                           f"{actual['total']} productos actualizados desde {base['desde']}; "
+                           'la corrida local de Vidri no ha terminado de importarse.')
+        else:
+            alertas.append('Vidri: no hay resumen.json en el artefacto de la campaña ni datos de la base '
+                           '(estado_base.json); no puedo confirmar la corrida local.')
+        return
+    print(f"  Vidri   corrida local (sin logs en GitHub): {datos['desde_inicio']} de {datos['total']} productos "
+          f"actualizados en la base desde {base['desde']} (última fecha {datos['ultima_fecha']})")
+    previo = ((base_previa or {}).get('proveedores') or {}).get('Vidri')
+    if previo and previo.get('total'):
+        cambio = (datos['total'] - previo['total']) / previo['total']
+        print(f"          vs semana anterior: {previo['total']} -> {datos['total']} productos en la base ({cambio:+.1%})")
+        if cambio < -UMBRAL_CAIDA_TOTAL:
+            alertas.append(f'Vidri: el total de productos en la base cayó {cambio:.1%} frente a la semana anterior.')
+    avisos.append('Vidri se raspó en local: no hay logs en GitHub, así que no se comparan categorías ni '
+                  'registros por revisar. Confirma con el resumen de tu PC.')
+
+
+def revisar_proveedor(proveedor, actual, anterior, alertas, avisos, verificar, base=None, base_previa=None):
     """actual/anterior: carpetas de artefactos descargados (anterior puede ser None)."""
     res = leer_json(actual / proveedor / 'resumen.json')
     pipe = (leer_json(actual / 'pipeline.json') or {}).get('resultados', {}).get(proveedor, {})
     if not res:
-        alertas.append(f'{proveedor}: no hay resumen.json en el artefacto de la campaña.')
+        if proveedor == 'vidri':
+            revisar_vidri_local(base, base_previa, alertas, avisos)
+        else:
+            alertas.append(f'{proveedor}: no hay resumen.json en el artefacto de la campaña.')
         return
     print(f"  {proveedor.capitalize():7} {res['estado']}, {res['categorias_completas']}/{res['categorias_totales']} categorías, "
           f"{res['productos_validos']} productos, {res['registros_por_revisar']} por revisar | "
@@ -237,10 +279,18 @@ def main():
             anterior = descargar(args.repo, artefacto_previo, raiz / 'anterior') if artefacto_previo else None
             pipe = leer_json(actual / 'pipeline.json') or {}
             print(f"  artefacto: {artefacto['name']} ({artefacto['created_at'][:16]}) | campaña completa: {pipe.get('campana_completa')}")
+            base = leer_json(actual / 'estado_base.json')
+            base_previa = leer_json(anterior / 'estado_base.json') if anterior else None
+            resultados = pipe.get('resultados', {})
+            hay_vidri_en_github = (actual / 'vidri' / 'resumen.json').is_file()
+            freund_listo = resultados.get('freund', {}).get('importacion') == 'guardada'
             if not pipe.get('campana_completa'):
-                alertas.append(f'La campaña {campana} aún no está completa.')
+                # Con Vidri en local, GitHub nunca verá su importación: basta con que Freund esté guardado
+                # y que la base muestre a Vidri actualizado esta semana.
+                if not (not hay_vidri_en_github and freund_listo and vidri_en_base(base)):
+                    alertas.append(f'La campaña {campana} aún no está completa.')
             for proveedor in ('vidri', 'freund'):
-                revisar_proveedor(proveedor, actual, anterior, alertas, avisos, verificar)
+                revisar_proveedor(proveedor, actual, anterior, alertas, avisos, verificar, base, base_previa)
 
     print('\n3. Listas de proveedores')
     revisar_entradas(args.repo_entradas, 7, alertas, avisos)
