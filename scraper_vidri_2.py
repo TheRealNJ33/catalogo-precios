@@ -1289,6 +1289,16 @@ CATEGORIAS_VACIAS_CONFIRMADAS = {
     # Verificadas vacías por el usuario el 18-11-2026.
     "https://www.vidri.com.sv/catalogo/352005/otros-tipos-de-rodos-y-ruedas.html",
     "https://www.vidri.com.sv/catalogo/201607/kits-y-juegos-de-terminales-electricas.html",
+    # Verificadas vacías por el usuario el 11-12-2026.
+    "https://www.vidri.com.sv/catalogo/2104/bases-postes-y-brazos-para-lamparas.html",
+    "https://www.vidri.com.sv/catalogo/270202/puertas-plegables.html",
+    "https://www.vidri.com.sv/catalogo/860202/cortagramas-manuales.html",
+    "https://www.vidri.com.sv/catalogo/201705/papel-aislante-dielectrico.html",
+    "https://www.vidri.com.sv/catalogo/600301/calentadores-de-tanque.html",
+    "https://www.vidri.com.sv/catalogo/600401/filtros-de-arena-para-piscina.html",
+    "https://www.vidri.com.sv/catalogo/600508/comprensores-para-piscina-(100-y-220v).html",
+    "https://www.vidri.com.sv/catalogo/410906/camisa-para-pulpero.html",
+    "https://www.vidri.com.sv/catalogo/800621/porta-bicicletas.html",
 }
 
 # Última página real de categorías cuya página siguiente sale vacía sin aviso del sitio.
