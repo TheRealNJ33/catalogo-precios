@@ -1299,6 +1299,12 @@ CATEGORIAS_VACIAS_CONFIRMADAS = {
     "https://www.vidri.com.sv/catalogo/600508/comprensores-para-piscina-(100-y-220v).html",
     "https://www.vidri.com.sv/catalogo/410906/camisa-para-pulpero.html",
     "https://www.vidri.com.sv/catalogo/800621/porta-bicicletas.html",
+    # Verificadas vacías por el usuario el 14-12-2026 (pendientes de la tanda 1, W51).
+    "https://www.vidri.com.sv/catalogo/202006/guardamotores.html",
+    "https://www.vidri.com.sv/catalogo/202015/condensadores-y-capacitadores-de-arranque.html",
+    "https://www.vidri.com.sv/catalogo/202203/cargadores-de-pilas-y-baterias.html",
+    "https://www.vidri.com.sv/catalogo/200603/adicionales-para-intercomunicadores.html",
+    "https://www.vidri.com.sv/catalogo/201004/alambre-esmaltado.html",
 }
 
 # Última página real de categorías cuya página siguiente sale vacía sin aviso del sitio.
