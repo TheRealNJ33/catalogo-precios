@@ -1305,6 +1305,13 @@ CATEGORIAS_VACIAS_CONFIRMADAS = {
     "https://www.vidri.com.sv/catalogo/202203/cargadores-de-pilas-y-baterias.html",
     "https://www.vidri.com.sv/catalogo/200603/adicionales-para-intercomunicadores.html",
     "https://www.vidri.com.sv/catalogo/201004/alambre-esmaltado.html",
+    # Verificadas vacías por el usuario el 15-12-2026 (pendientes de la tanda 4, W51).
+    "https://www.vidri.com.sv/catalogo/860201/cortagramas-a-gasolina.html",
+    "https://www.vidri.com.sv/catalogo/860203/cortagramas-electricas.html",
+    "https://www.vidri.com.sv/catalogo/301002/escalera-de-aluminio-de-extension.html",
+    "https://www.vidri.com.sv/catalogo/301005/escaleras-de-fibra-de-vidrio-de-extension.html",
+    "https://www.vidri.com.sv/catalogo/411012/aislante-termico.html",
+    "https://www.vidri.com.sv/catalogo/411104/pastas.html",
 }
 
 # Última página real de categorías cuya página siguiente sale vacía sin aviso del sitio.
