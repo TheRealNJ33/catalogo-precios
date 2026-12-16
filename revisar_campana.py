@@ -110,41 +110,50 @@ def nombre_corto(url):
     return re.sub(r'^https?://[^/]+/(categoria|catalogo)/', '', url)[:70]
 
 
-UMBRAL_ACTUALIZADO_EN_BASE = 0.90  # fracción de productos con fecha de esta semana para dar por importado un proveedor
+UMBRAL_ACTUALIZADO_EN_BASE = 0.90  # fracción de lo actualizado la semana anterior para dar a Vidri por completo
 
 
-def vidri_en_base(base):
-    """Datos de Vidri en la base si esta semana ya se actualizaron (corrida local), o None.
+def _vidri_base(base):
+    return ((base or {}).get('proveedores') or {}).get('Vidri')
 
-    `base` es el estado_base.json que sube el flujo de GitHub (consulta de solo lectura a Supabase).
+
+def estado_vidri_base(base, base_previa):
+    """(estado, datos) de Vidri según la base de datos (corrida local).
+
+    La base nunca borra productos, así que `total` incluye los que Vidri ya no vende y no sirve de
+    referencia. Se compara lo actualizado esta semana con lo que se actualizó la semana anterior.
+    Estados: 'completo', 'parcial', 'sin_referencia' (no hay semana anterior) o 'sin_datos'.
     """
-    datos = ((base or {}).get('proveedores') or {}).get('Vidri')
-    if datos and datos.get('total') and datos['desde_inicio'] / datos['total'] >= UMBRAL_ACTUALIZADO_EN_BASE:
-        return datos
-    return None
+    datos = _vidri_base(base)
+    if not datos or not datos.get('total'):
+        return 'sin_datos', datos
+    previo = _vidri_base(base_previa)
+    if not previo or not previo.get('desde_inicio'):
+        return 'sin_referencia', datos
+    if datos['desde_inicio'] >= UMBRAL_ACTUALIZADO_EN_BASE * previo['desde_inicio']:
+        return 'completo', datos
+    return 'parcial', datos
 
 
 def revisar_vidri_local(base, base_previa, alertas, avisos):
     """Vidri se raspa en un computador local: GitHub no ve sus logs, pero sí queda en la base de datos."""
-    datos = vidri_en_base(base)
-    actual = ((base or {}).get('proveedores') or {}).get('Vidri')
-    if not datos:
-        if actual:
-            alertas.append(f"Vidri: no hay resumen en GitHub y la base solo tiene {actual['desde_inicio']} de "
-                           f"{actual['total']} productos actualizados desde {base['desde']}; "
-                           'la corrida local de Vidri no ha terminado de importarse.')
-        else:
-            alertas.append('Vidri: no hay resumen.json en el artefacto de la campaña ni datos de la base '
-                           '(estado_base.json); no puedo confirmar la corrida local.')
+    estado, datos = estado_vidri_base(base, base_previa)
+    if estado == 'sin_datos':
+        alertas.append('Vidri: no hay resumen.json en el artefacto de la campaña ni datos de la base '
+                       '(estado_base.json); no puedo confirmar la corrida local.')
         return
-    print(f"  Vidri   corrida local (sin logs en GitHub): {datos['desde_inicio']} de {datos['total']} productos "
-          f"actualizados en la base desde {base['desde']} (última fecha {datos['ultima_fecha']})")
-    previo = ((base_previa or {}).get('proveedores') or {}).get('Vidri')
-    if previo and previo.get('total'):
-        cambio = (datos['total'] - previo['total']) / previo['total']
-        print(f"          vs semana anterior: {previo['total']} -> {datos['total']} productos en la base ({cambio:+.1%})")
-        if cambio < -UMBRAL_CAIDA_TOTAL:
-            alertas.append(f'Vidri: el total de productos en la base cayó {cambio:.1%} frente a la semana anterior.')
+    previo = _vidri_base(base_previa)
+    print(f"  Vidri   corrida local (sin logs en GitHub): {datos['desde_inicio']} productos actualizados en la base "
+          f"desde {base['desde']} (última fecha {datos['ultima_fecha']}); {datos['total']} en total, incluidos los "
+          'que el sitio ya no vende')
+    if previo and previo.get('desde_inicio'):
+        print(f"          semana anterior: {previo['desde_inicio']} actualizados")
+    if estado == 'parcial':
+        alertas.append(f"Vidri: solo {datos['desde_inicio']} productos actualizados esta semana frente a "
+                       f"{previo['desde_inicio']} la semana anterior; la corrida local de Vidri está incompleta.")
+    elif estado == 'sin_referencia':
+        avisos.append(f"Vidri: {datos['desde_inicio']} productos actualizados esta semana; sin semana anterior en la "
+                      'base no puedo saber si la corrida local está completa (confírmalo con el resumen de tu PC).')
     avisos.append('Vidri se raspó en local: no hay logs en GitHub, así que no se comparan categorías ni '
                   'registros por revisar. Confirma con el resumen de tu PC.')
 
@@ -287,7 +296,8 @@ def main():
             if not pipe.get('campana_completa'):
                 # Con Vidri en local, GitHub nunca verá su importación: basta con que Freund esté guardado
                 # y que la base muestre a Vidri actualizado esta semana.
-                if not (not hay_vidri_en_github and freund_listo and vidri_en_base(base)):
+                if not (not hay_vidri_en_github and freund_listo
+                        and estado_vidri_base(base, base_previa)[0] in ('completo', 'sin_referencia')):
                     alertas.append(f'La campaña {campana} aún no está completa.')
             for proveedor in ('vidri', 'freund'):
                 revisar_proveedor(proveedor, actual, anterior, alertas, avisos, verificar, base, base_previa)
