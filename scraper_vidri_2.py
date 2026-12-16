@@ -1312,6 +1312,15 @@ CATEGORIAS_VACIAS_CONFIRMADAS = {
     "https://www.vidri.com.sv/catalogo/301005/escaleras-de-fibra-de-vidrio-de-extension.html",
     "https://www.vidri.com.sv/catalogo/411012/aislante-termico.html",
     "https://www.vidri.com.sv/catalogo/411104/pastas.html",
+    # Verificadas vacías por el usuario el 16-12-2026 (pendientes de la tanda 5, W51).
+    "https://www.vidri.com.sv/catalogo/270205/puertas-de-exterior.html",
+    "https://www.vidri.com.sv/catalogo/220101/aires-acondicionados-mini-split.html",
+    "https://www.vidri.com.sv/catalogo/800620/barras-y-canastas-para-techo.html",
+    "https://www.vidri.com.sv/catalogo/800901/elementos-para-remolcar.html",
+    "https://www.vidri.com.sv/catalogo/800406/copas-para-rin-de-llanta.html",
+    "https://www.vidri.com.sv/catalogo/800503/tecles-y-plumas.html",
+    "https://www.vidri.com.sv/catalogo/580201/salas-de-exterior.html",
+    "https://www.vidri.com.sv/catalogo/580202/comedores-de-exterior.html",
 }
 
 # Última página real de categorías cuya página siguiente sale vacía sin aviso del sitio.
