@@ -1,4 +1,7 @@
-"""Importa CSV de Vidri/Freund/Delpin en las tablas creadas para este proyecto.
+"""Importa CSV de precios (Vidri, Freund, Delpin u otros proveedores) en las tablas de este proyecto.
+
+Vidri, Freund y Delpin se escriben siempre igual aunque vengan en mayúsculas o con tildes.
+Cualquier otro proveedor se guarda con el nombre tal como viene (espacios repetidos colapsados).
 
 Sin opciones: valida archivos localmente. --simular: ejecuta y revierte.
 --guardar: confirma toda la carga en una sola transacción.
@@ -21,6 +24,20 @@ from pathlib import Path
 
 FIELDS = ('proveedor', 'sku', 'nombre', 'precio', 'fecha_consulta')
 SUPPLIERS = {'vidri': 'Vidri', 'freund': 'Freund', 'delpin': 'Delpin'}
+MAX_SUPPLIER = 60
+
+
+def supplier_name(value):
+    """Nombre con que se guarda el proveedor. Los tres de siempre conservan su forma exacta."""
+    known = SUPPLIERS.get(normalize(value))
+    if known:
+        return known
+    name = re.sub(r'\s+', ' ', value).strip()
+    if len(name) > MAX_SUPPLIER:
+        raise ValueError(f'nombre de proveedor demasiado largo (máximo {MAX_SUPPLIER} caracteres)')
+    if not any(c.isalnum() for c in name) or any(unicodedata.category(c).startswith('C') for c in name):
+        raise ValueError('nombre de proveedor inválido')
+    return name
 
 
 def normalize(value):
@@ -63,9 +80,7 @@ def read_csv(path):
                 raise ValueError('hay campos vacíos')
             if any('\x00' in v for v in record.values()):
                 raise ValueError('hay caracteres nulos')
-            supplier = SUPPLIERS.get(normalize(record['proveedor']))
-            if supplier is None:
-                raise ValueError('proveedor desconocido; se admite ' + ', '.join(SUPPLIERS.values()))
+            supplier = supplier_name(record['proveedor'])
             price_text = record['precio']
             if not re.fullmatch(r'\d+(?:\.\d{1,2})?', price_text):
                 raise ValueError('precio inválido; use punto decimal, sin $ ni separadores de miles')
