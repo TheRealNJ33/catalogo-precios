@@ -1321,6 +1321,9 @@ CATEGORIAS_VACIAS_CONFIRMADAS = {
     "https://www.vidri.com.sv/catalogo/800503/tecles-y-plumas.html",
     "https://www.vidri.com.sv/catalogo/580201/salas-de-exterior.html",
     "https://www.vidri.com.sv/catalogo/580202/comedores-de-exterior.html",
+    # Verificadas vacías por el usuario el 28-12-2026 (pendientes de la tanda 1, W53).
+    "https://www.vidri.com.sv/catalogo/202410/audifonos.html",
+    "https://www.vidri.com.sv/catalogo/202508/radio-comunicadores.html",
 }
 
 # Última página real de categorías cuya página siguiente sale vacía sin aviso del sitio.
